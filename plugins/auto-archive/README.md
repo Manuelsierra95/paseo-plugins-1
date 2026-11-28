@@ -3,6 +3,18 @@
 Archives workspaces that have sat idle for a set number of days, so finished work that never merged leaves the sidebar on its own.
 It fills a gap until Paseo can archive inactive workspaces itself ([getpaseo/paseo#7605](https://github.com/getpaseo/paseo/discussions/7605)); once it can, use that setting instead.
 
+## Screenshots
+
+![Auto-sweep and Preview sweep at the top of the settings](./docs/screenshots/settings.png)
+
+![Sidebar rows counting down to their archive](./docs/screenshots/sidebar.png)
+
+![Preview sweep listing the idle workspaces it would archive](./docs/screenshots/preview.png)
+
+![The workspaces a sweep keeps, each with the reason it stays](./docs/screenshots/not-archived.png)
+
+![Recently archived workspaces in the settings](./docs/screenshots/history.png)
+
 ## Installation
 
 Requires:
@@ -14,6 +26,9 @@ Requires:
 paseo plugin add github:sleeyax/paseo-plugins:plugins/auto-archive
 ```
 
+Also available as `sleeyax/auto-archive` on [Paseo Community Plugins](https://paseo.sh/plugins).
+You can also install it from **Settings → Host → Plugins → Browse**.
+
 Update with `paseo plugin update auto-archive`.
 To install from source, see the [root README](../../README.md#from-source).
 
@@ -21,7 +36,7 @@ Nothing is archived until you turn on **Auto-sweep** or confirm a **Preview swee
 
 ## Usage
 
-Open **Settings → Plugins** and select the cog next to **Auto Archive**.
+Open **Settings → Plugins → Auto Archive**.
 
 ### Preview and archive now
 
