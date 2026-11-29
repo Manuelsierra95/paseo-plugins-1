@@ -13,6 +13,8 @@ import {
   type WorkspaceKind,
   type WorkspaceStatus,
 } from "../shared/settings.ts";
+import { autoSweepHint } from "./auto-sweep-hint.ts";
+import { useCountdownTick } from "./countdown-tick.ts";
 import { ListField, NumberField, TextField } from "./fields.tsx";
 import { PreviewModal } from "./preview-modal.tsx";
 import { type StateStore, useHostState } from "./state-store.ts";
@@ -42,6 +44,8 @@ export function createSettingsScreen(store: StateStore) {
     const settings = useSettings(settingsDocument);
     const state = useHostState(store);
     const [previewing, setPreviewing] = useState(false);
+    const nextSweepAt = settings.status === "ready" && settings.values.autoSweep ? (state?.schedule?.nextSweepAt ?? null) : null;
+    useCountdownTick(nextSweepAt ? "minute" : null);
     const closePreview = useCallback(() => setPreviewing(false), []);
     const muted = { color: theme.colors.foregroundMuted, fontSize: fontSize.sm, lineHeight: leading(fontSize.sm) } as const;
 
@@ -69,7 +73,7 @@ export function createSettingsScreen(store: StateStore) {
           <SettingsCard>
             <SettingsSwitch
               label="Auto-sweep"
-              hint={`Sweeps every ${values.intervalMinutes} min, starting ${values.intervalMinutes} min after you turn this on. Use Preview sweep to archive now.`}
+              hint={autoSweepHint(values.intervalMinutes, nextSweepAt, Date.now())}
               value={values.autoSweep}
               onValueChange={(autoSweep) => update({ autoSweep })}
             />
@@ -162,7 +166,7 @@ export function createSettingsScreen(store: StateStore) {
           <SettingsCard>
             <NumberField
               label="Warn this many days ahead"
-              hint="Sidebar rows show 'archives in 2d' while auto-sweep is on. 0 turns the badge off."
+              hint="Sidebar rows count down to the sweep that archives them, like 'archives in 2d', while auto-sweep is on. 0 turns the badge off."
               value={values.warningDays}
               min={0}
               onSave={(warningDays) => update({ warningDays })}

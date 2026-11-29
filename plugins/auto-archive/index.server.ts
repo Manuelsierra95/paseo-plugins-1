@@ -33,7 +33,11 @@ export default function contribute(server: PluginServerContext) {
   const notify = () => listeners.forEach((listener) => listener());
   const removeSweeperListener = sweeper.onChange(notify);
 
-  const state = (): contracts.HostState => ({ connected: host !== null, autoSweep: settings?.autoSweep ?? false, ...sweeper.snapshot() });
+  const state = (): contracts.HostState => ({
+    connected: host !== null,
+    schedule: schedule && { nextSweepAt: new Date(schedule.nextAt).toISOString(), intervalMinutes: schedule.intervalMinutes },
+    ...sweeper.snapshot(),
+  });
 
   /** Fills the badges without archiving; skipped when a sweep is already running, since that one evaluates too. */
   const refreshEvaluation = () => {
@@ -43,14 +47,22 @@ export default function contribute(server: PluginServerContext) {
 
   // Turning auto-sweep on, or a restart, starts the clock: the first sweep comes one interval later.
   let timer: NodeJS.Timeout | null = null;
-  let timerInterval: number | null = null;
+  let schedule: { intervalMinutes: number; nextAt: number } | null = null;
+  const arm = (intervalMinutes: number) => {
+    schedule = { intervalMinutes, nextAt: Date.now() + intervalMinutes * MINUTE_MS };
+    timer = setTimeout(() => {
+      arm(intervalMinutes);
+      notify();
+      void sweeper.autoSweep();
+    }, intervalMinutes * MINUTE_MS);
+  };
   const reschedule = () => {
     const interval = host && settings?.autoSweep ? settings.intervalMinutes : null;
-    if (interval === timerInterval) return;
-    if (timer) clearInterval(timer);
+    if (interval === (schedule?.intervalMinutes ?? null)) return;
+    if (timer) clearTimeout(timer);
     timer = null;
-    timerInterval = interval;
-    if (interval !== null) timer = setInterval(() => void sweeper.autoSweep(), interval * MINUTE_MS);
+    schedule = null;
+    if (interval !== null) arm(interval);
   };
 
   // contribute() gets no Paseo API; every hook, RPC and subscription carries the same one, so keep the first.
@@ -121,7 +133,7 @@ export default function contribute(server: PluginServerContext) {
   ];
 
   return () => {
-    if (timer) clearInterval(timer);
+    if (timer) clearTimeout(timer);
     removeHooks.forEach((remove) => remove());
     removeSettingsListener();
     removeSweeperListener();
